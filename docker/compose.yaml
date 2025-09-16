@@ -1,0 +1,90 @@
+networks:
+  hadoop-net:
+    driver: bridge
+
+services:
+  client:
+    build:
+      context: ../
+      dockerfile: docker/client.dockerfile
+    image: client
+    container_name: client
+    hostname: client
+    ports:
+      - "4040:4040"
+    networks:
+      - hadoop-net
+    environment:
+      - HADOOP_NODE_TYPE=client
+    depends_on:
+      - master
+      - worker1
+      - worker2
+      - worker3
+
+  master:
+    build:
+      context: ../
+      dockerfile: docker/master.dockerfile
+    image: master
+    container_name: master
+    hostname: master
+    ports:
+      - "9004:9004"
+      - "9870:9870"
+      - "8088:8088"
+    networks:
+      - hadoop-net
+    environment:
+      - HADOOP_NODE_TYPE=master
+
+  worker1:
+    build:
+      context: ../
+      dockerfile: docker/worker.dockerfile
+    image: worker
+    container_name: worker1
+    hostname: worker1
+    ports:
+      - "19004:9004"
+      - "19870:9870"
+    networks:
+      - hadoop-net
+    environment:
+      - HADOOP_NODE_TYPE=worker
+    depends_on:
+      - master
+
+  worker2:
+    build:
+      context: ../
+      dockerfile: docker/worker.dockerfile
+    image: worker
+    container_name: worker2
+    hostname: worker2
+    ports:
+      - "29004:9004"
+      - "29870:9870"
+    networks:
+      - hadoop-net
+    environment:
+      - HADOOP_NODE_TYPE=worker
+    depends_on:
+      - master
+
+  worker3:
+    build:
+      context: ../
+      dockerfile: docker/worker.dockerfile
+    image: worker
+    container_name: worker3
+    hostname: worker3
+    ports:
+      - "39004:9004"
+      - "39870:9870"
+    networks:
+      - hadoop-net
+    environment:
+      - HADOOP_NODE_TYPE=worker
+    depends_on:
+      - master
