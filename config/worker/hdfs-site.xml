@@ -4,6 +4,6 @@
 <configuration>
     <property>
         <name>dfs.datanode.data.dir</name>
-        <value>/home/hadoophieungo/hadoop-data/dfs/data</value>
+        <value>file:///home/hadoophieungo/hadoop-data/dfs/data</value>
     </property>
 </configuration>

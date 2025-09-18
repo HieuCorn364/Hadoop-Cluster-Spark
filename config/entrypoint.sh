@@ -1,36 +1,42 @@
 #!/bin/bash
+# File: config/entrypoint.sh
 
-# Bất kỳ node nào cũng cần ssh để Hadoop master điều khiển
+# Chạy với quyền root, không cần sudo nữa vì entrypoint đã chạy với root
+mkdir -p /run/sshd
+chmod 755 /run/sshd
 service ssh start
 
-# Dựa vào biến HADOOP_NODE_TYPE để quyết định vai trò
 if [ "$HADOOP_NODE_TYPE" == "master" ]; then
-  echo ">>> DANG KHOI DONG MASTER NODE..."
+  echo ">>> MASTER NODE: Waiting for SSH on all workers to be ready..."
   
-  # Chỉ format HDFS ở lần chạy đầu tiên
-  # Chạy lệnh với quyền của user 'hadoophieungo'
+  ALL_NODES="master $(cat ${HADOOP_HOME}/etc/hadoop/workers)"
+  
+  for node in ${ALL_NODES}; do
+    echo "Checking SSH on: ${node}"
+    until ssh-keyscan ${node} 2>/dev/null; do
+      echo "SSH on ${node} is not ready yet, waiting 2 seconds..."
+      sleep 2
+    done
+    echo "SSH on ${node} is ready."
+  done
+  
+  echo ">>> ALL NODES ARE READY. Starting Hadoop cluster..."
+  
   if [ ! -d "/home/hadoophieungo/hadoop-data/dfs/name/current" ]; then
     echo "Formatting HDFS NameNode..."
-    su - hadoophieungo -c "$HADOOP_HOME/bin/hdfs namenode -format"
+    sudo -u hadoophieungo $HADOOP_HOME/bin/hdfs namenode -format
   fi
   
-  # Khởi động các dịch vụ của Hadoop master
-  # Chạy lệnh với quyền của user 'hadoophieungo'
-  su - hadoophieungo -c "$HADOOP_HOME/sbin/start-dfs.sh"
-  su - hadoophieungo -c "$HADOOP_HOME/sbin/start-yarn.sh"
-
-  su - hadoophieungo -c "$HADOOP_HOME/bin/hdfs dfs -mkdir -p /spark-logs"
+  sudo -u hadoophieungo $HADOOP_HOME/sbin/start-dfs.sh
+  sudo -u hadoophieungo $HADOOP_HOME/sbin/start-yarn.sh
+  sudo -u hadoophieungo $HADOOP_HOME/bin/hdfs dfs -mkdir -p /spark-logs
 
 elif [ "$HADOOP_NODE_TYPE" == "worker" ]; then
-  echo ">>> DANG KHOI DONG WORKER NODE..."
-  # Worker không cần làm gì cả, master sẽ tự khởi động dịch vụ trên worker thông qua SSH.
-  # Nó chỉ cần chạy và chờ lệnh từ master.
+  echo ">>> WORKER NODE is running and waiting for commands from master."
 
 elif [ "$HADOOP_NODE_TYPE" == "client" ]; then
-  echo ">>> DANG KHOI DONG CLIENT NODE..."
-  # Client cũng không cần chạy dịch vụ nền nào.
+  echo ">>> CLIENT NODE is running."
 fi
 
-# Lệnh cuối cùng để giữ container chạy mãi mãi
-# và để bạn có thể dùng "docker exec" truy cập vào
+echo ">>> Container is running. Use 'docker exec -it <container_name> bash' to access."
 tail -f /dev/null

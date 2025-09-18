@@ -2,7 +2,22 @@ networks:
   hadoop-net:
     driver: bridge
 
+volumes:
+  namenode-data:
+  datanode1-data:
+  datanode2-data:
+  datanode3-data:
+
 services:
+  base:
+    build:
+      context: ../
+      dockerfile: docker/base.dockerfile
+      args:
+        - HADOOP_VERSION=3.4.1
+        - SPARK_VERSION=3.5.6
+    image: base:latest
+
   client:
     build:
       context: ../
@@ -17,6 +32,7 @@ services:
     environment:
       - HADOOP_NODE_TYPE=client
     depends_on:
+      - base
       - master
       - worker1
       - worker2
@@ -29,6 +45,8 @@ services:
     image: master
     container_name: master
     hostname: master
+    volumes:
+      - namenode-data:/home/hadoophieungo/hadoop-data/dfs/name
     ports:
       - "9004:9004"
       - "9870:9870"
@@ -37,6 +55,8 @@ services:
       - hadoop-net
     environment:
       - HADOOP_NODE_TYPE=master
+    depends_on:
+      - base
 
   worker1:
     build:
@@ -45,6 +65,8 @@ services:
     image: worker
     container_name: worker1
     hostname: worker1
+    volumes:
+      - datanode1-data:/home/hadoophieungo/hadoop-data/dfs/data
     ports:
       - "19004:9004"
       - "19870:9870"
@@ -53,6 +75,7 @@ services:
     environment:
       - HADOOP_NODE_TYPE=worker
     depends_on:
+      - base
       - master
 
   worker2:
@@ -62,6 +85,8 @@ services:
     image: worker
     container_name: worker2
     hostname: worker2
+    volumes:
+      - datanode2-data:/home/hadoophieungo/hadoop-data/dfs/data
     ports:
       - "29004:9004"
       - "29870:9870"
@@ -70,6 +95,7 @@ services:
     environment:
       - HADOOP_NODE_TYPE=worker
     depends_on:
+      - base
       - master
 
   worker3:
@@ -79,6 +105,8 @@ services:
     image: worker
     container_name: worker3
     hostname: worker3
+    volumes:
+      - datanode3-data:/home/hadoophieungo/hadoop-data/dfs/data
     ports:
       - "39004:9004"
       - "39870:9870"
@@ -87,4 +115,5 @@ services:
     environment:
       - HADOOP_NODE_TYPE=worker
     depends_on:
+      - base
       - master

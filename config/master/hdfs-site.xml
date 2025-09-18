@@ -4,11 +4,11 @@
 <configuration>
     <property>
         <name>dfs.replication</name>
-        <value>2</value>
+        <value>3</value>
     </property>
 
     <property>
         <name>dfs.namenode.name.dir</name>
-        <value>/home/hadoophieungo/hadoop-data/dfs/name</value>
+        <value>file:///home/hadoophieungo/hadoop-data/dfs/name</value>
     </property>
 </configuration>
